@@ -1,0 +1,1917 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ClipSpark AI — Personal Viral Clip Studio</title>
+  <script id="app-config">
+    window.__CLIPSPARK_CONFIG__ = { key: "", server: "" };
+  </script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: #090b10; color: #f1f5f9; }
+    input[type="range"] { accent-color: #8b5cf6; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #111622; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #2d3748; border-radius: 9999px; }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.35); }
+      50% { box-shadow: 0 0 0 8px rgba(139, 92, 246, 0); }
+    }
+    .glow-btn { animation: pulseGlow 2.4s infinite; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-30 bg-[#0d111a]/95 backdrop-blur border-b border-slate-800/80 px-4 py-3">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center shadow-lg shadow-violet-500/25">
+          <i data-lucide="scissors" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-none">ClipSpark AI</h1>
+          <p class="text-[11px] text-slate-400 mt-0.5">Personal Viral Clipper • iPad &amp; Web</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-demo" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span>Load Demo Clip</span>
+        </button>
+        <button id="btn-api-modal" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-violet-600/20 hover:bg-violet-600/30 border border-violet-500/40 text-xs font-semibold text-violet-200 flex items-center gap-1.5 transition">
+          <i data-lucide="key-round" class="w-3.5 h-3.5 text-violet-300"></i>
+          <span id="api-status-label">AI Key (Optional)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+    <!-- LEFT COLUMN: Source & Viral Clips (4 cols) -->
+    <section class="lg:col-span-4 flex flex-col gap-4">
+
+      <!-- Step 1: Source Upload / Livestream Guide -->
+      <div class="bg-[#111622] border border-slate-800 rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-bold uppercase tracking-wider text-violet-400">Step 1 • Add Video or Stream</span>
+          <button id="btn-stream-help" class="text-xs text-slate-400 hover:text-white underline">Livestream tip?</button>
+        </div>
+
+        <label for="video-upload" class="cursor-pointer block border-2 border-dashed border-slate-700 hover:border-violet-500 bg-slate-900/60 hover:bg-slate-900 rounded-xl p-4 text-center transition">
+          <input id="video-upload" type="file" accept="video/*" class="hidden" />
+          <div class="w-10 h-10 rounded-full bg-violet-500/15 text-violet-400 flex items-center justify-center mx-auto mb-2">
+            <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+          </div>
+          <p class="text-sm font-semibold text-white">Tap to Upload Video / VOD</p>
+          <p class="text-xs text-slate-400 mt-1">MP4, MOV, WebM from iPad Files or Photos</p>
+        </label>
+
+        <!-- Paste Link Option -->
+        <div class="mt-3">
+          <label for="input-video-link" class="text-[11px] font-semibold text-slate-400 block mb-1.5">Or paste a video / stream link</label>
+          <div class="flex gap-2">
+            <input id="input-video-link" type="url" placeholder="https://... (MP4, YouTube, Twitch)" class="flex-1 min-w-0 min-h-[42px] px-3 rounded-xl bg-slate-900 border border-slate-700 focus:border-violet-500 focus:outline-none text-xs text-white placeholder:text-slate-500" />
+            <button id="btn-load-link" class="min-h-[42px] px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white shrink-0 transition flex items-center gap-1.5">
+              <i data-lucide="link" class="w-3.5 h-3.5 text-violet-400"></i>
+              <span>Load</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="file-info-bar" class="hidden mt-3 p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p id="file-name" class="text-xs font-semibold text-white truncate">video.mp4</p>
+            <p id="file-meta" class="text-[11px] text-slate-400">0:00</p>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 shrink-0">Ready</span>
+        </div>
+
+        <!-- Clip Count, Ratio & Content Style -->
+        <div class="mt-3 pt-3 border-t border-slate-800/80 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold text-slate-400">How many clips?</span>
+            <div class="inline-flex bg-slate-900 p-0.5 rounded-lg border border-slate-800" id="clip-count-group">
+              <button type="button" data-count="3" class="count-btn px-2.5 py-1 rounded-md text-xs font-bold text-slate-400 hover:text-white transition">3</button>
+              <button type="button" data-count="5" class="count-btn px-2.5 py-1 rounded-md text-xs font-bold bg-violet-600 text-white transition">5</button>
+              <button type="button" data-count="8" class="count-btn px-2.5 py-1 rounded-md text-xs font-bold text-slate-400 hover:text-white transition">8</button>
+              <button type="button" data-count="10" class="count-btn px-2.5 py-1 rounded-md text-xs font-bold text-slate-400 hover:text-white transition">10</button>
+            </div>
+          </div>
+
+          <div id="yt-scan-window-wrap" class="hidden flex items-center justify-between gap-2">
+            <label for="select-yt-window" class="text-[11px] font-semibold text-slate-400">Long Video Range</label>
+            <select id="select-yt-window" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white">
+              <option value="full">Full Video (Auto-Slice if Long)</option>
+              <option value="0-1200">0 – 20 min</option>
+              <option value="1200-2400">20 – 40 min</option>
+              <option value="2400-3600">40 – 60 min</option>
+              <option value="3600-4800">60 – 80 min</option>
+              <option value="4800-6000">80 – 100 min</option>
+              <option value="6000-7200">100 – 120 min</option>
+              <option value="7200-9000">120 – 150 min</option>
+            </select>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold text-slate-400">Aspect Ratio</span>
+            <div class="inline-flex bg-slate-900 p-0.5 rounded-lg border border-slate-800">
+              <button type="button" data-ratio="9:16" class="ratio-btn px-2.5 py-1 rounded-md text-xs font-bold bg-violet-600 text-white transition">9:16</button>
+              <button type="button" data-ratio="16:9" class="ratio-btn px-2.5 py-1 rounded-md text-xs font-bold text-slate-400 hover:text-white transition">16:9</button>
+            </div>
+          </div>
+
+          <div>
+            <span class="text-[11px] font-semibold text-slate-400 block mb-1.5">Clip Style</span>
+            <div class="grid grid-cols-2 gap-1.5" id="niche-style-group">
+              <button type="button" data-style="podcast" class="style-btn min-h-[34px] px-2 py-1 rounded-lg text-xs font-semibold bg-slate-900 border border-slate-800 text-slate-300 hover:border-slate-600 transition">Podcast</button>
+              <button type="button" data-style="high-energy" class="style-btn min-h-[34px] px-2 py-1 rounded-lg text-xs font-semibold bg-violet-600/25 border border-violet-500 text-white transition">High Energy</button>
+              <button type="button" data-style="commentary" class="style-btn min-h-[34px] px-2 py-1 rounded-lg text-xs font-semibold bg-slate-900 border border-slate-800 text-slate-300 hover:border-slate-600 transition">Commentary</button>
+              <button type="button" data-style="minimal" class="style-btn min-h-[34px] px-2 py-1 rounded-lg text-xs font-semibold bg-slate-900 border border-slate-800 text-slate-300 hover:border-slate-600 transition">Minimal</button>
+              <button type="button" data-style="gaming" class="style-btn col-span-2 min-h-[34px] px-2 py-1 rounded-lg text-xs font-semibold bg-slate-900 border border-slate-800 text-slate-300 hover:border-slate-600 transition">Gaming / Stream (Facecam + Gameplay)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Analyze Button -->
+        <button id="btn-analyze" disabled class="mt-3 w-full min-h-[46px] rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 disabled:opacity-40 disabled:cursor-not-allowed text-sm font-bold text-white flex items-center justify-center gap-2 shadow-lg shadow-violet-600/20 transition">
+          <i data-lucide="wand-2" class="w-4 h-4"></i>
+          <span id="analyze-btn-text">Find Viral Clips &amp; Subtitles</span>
+        </button>
+        <div id="analyze-progress-wrap" class="hidden mt-2.5">
+          <div class="flex justify-between items-center text-[11px] text-slate-400 mb-1 gap-2">
+            <span id="analyze-status" class="truncate">Scanning audio energy...</span>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="analyze-pct">0%</span>
+              <button type="button" id="btn-cancel-analyze" class="text-[10px] font-bold text-rose-400 hover:text-rose-300 underline">Cancel</button>
+            </div>
+          </div>
+          <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+            <div id="analyze-bar" class="h-full bg-gradient-to-r from-violet-500 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Viral Clips List -->
+      <div class="bg-[#111622] border border-slate-800 rounded-2xl p-4 flex-1 flex flex-col min-h-[260px]">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Step 2 • Viral Candidates</span>
+            <p class="text-[11px] text-slate-400">Sorted by hook &amp; retention score</p>
+          </div>
+          <button id="btn-add-custom-clip" disabled class="min-h-[34px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold text-slate-200 flex items-center gap-1">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Custom</span>
+          </button>
+        </div>
+
+        <div id="clips-list" class="space-y-2.5 overflow-y-auto custom-scroll flex-1 pr-1">
+          <div class="text-center py-8 px-3 border border-dashed border-slate-800 rounded-xl">
+            <i data-lucide="flame" class="w-7 h-7 text-slate-600 mx-auto mb-2"></i>
+            <p class="text-xs text-slate-400">Upload a video or tap <strong class="text-slate-200">Load Demo Clip</strong>, then hit <strong class="text-violet-300">Find Viral Clips</strong>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENTER COLUMN: Live Preview & Export (4 cols) -->
+    <section class="lg:col-span-4 flex flex-col gap-4">
+      <div class="bg-[#111622] border border-slate-800 rounded-2xl p-4 flex flex-col items-center">
+        <!-- Aspect Ratio Switcher -->
+        <div class="w-full flex items-center justify-between gap-2 mb-3">
+          <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Step 3 • Preview &amp; Ratio</span>
+          <div class="inline-flex bg-slate-900 p-1 rounded-xl border border-slate-800">
+            <button data-ratio="9:16" class="ratio-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-violet-600 text-white transition">9:16 Shorts</button>
+            <button data-ratio="16:9" class="ratio-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">16:9 YT Long</button>
+          </div>
+        </div>
+
+        <!-- Canvas Preview Container -->
+        <div id="preview-stage" class="w-full bg-black rounded-2xl border border-slate-800 overflow-hidden flex items-center justify-center relative" style="min-height: 340px; max-height: 480px;">
+          <canvas id="preview-canvas" class="max-w-full max-h-[460px] object-contain"></canvas>
+          <div id="yt-preview-wrap" class="hidden w-full h-full flex flex-col items-center justify-center relative bg-slate-950 overflow-hidden" style="min-height: 360px;">
+            <img id="yt-thumb" src="" alt="YouTube clip preview" class="w-full h-full object-cover opacity-80" style="min-height: 360px; max-height: 460px;" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/60"></div>
+            <div class="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+              <span id="yt-clip-badge" class="px-2.5 py-1 rounded-lg bg-violet-600/90 text-[11px] font-bold text-white">0:00 &ndash; 0:30</span>
+              <span class="px-2.5 py-1 rounded-lg bg-black/70 text-[10px] font-semibold text-slate-300">YouTube AI Mode</span>
+            </div>
+            <div id="yt-sub-overlay" class="pointer-events-none absolute bottom-20 left-4 right-4 text-center"></div>
+            <div class="absolute bottom-4 left-4 right-4 flex justify-center">
+              <a id="yt-jump-link" href="#" target="_blank" rel="noopener noreferrer" class="min-h-[42px] px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-extrabold text-white flex items-center gap-2 shadow-xl transition">
+                <i data-lucide="play-circle" class="w-4 h-4"></i>
+                <span id="yt-jump-label">Watch Clip at 0:00 on YouTube</span>
+              </a>
+            </div>
+          </div>
+          <div id="preview-empty" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center pointer-events-none">
+            <i data-lucide="film" class="w-10 h-10 text-slate-700 mb-2"></i>
+            <p class="text-xs text-slate-500">Your clipped 9:16 or 16:9 preview with live subtitles appears here</p>
+          </div>
+        </div>
+
+        <!-- Playback & Scrubber -->
+        <div class="w-full mt-3 space-y-2">
+          <div class="flex items-center gap-3">
+            <button id="btn-play-pause" disabled class="min-w-[44px] min-h-[44px] rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 flex items-center justify-center text-white transition">
+              <i id="play-icon" data-lucide="play" class="w-5 h-5"></i>
+            </button>
+            <div class="flex-1">
+              <input id="clip-scrubber" type="range" min="0" max="100" value="0" step="0.05" disabled class="w-full cursor-pointer" />
+              <div class="flex justify-between text-[11px] text-slate-400 mt-0.5 font-mono">
+                <span id="time-current">0:00</span>
+                <span id="time-range">Clip: 0:00 – 0:00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Export Button -->
+        <div class="w-full mt-3 pt-3 border-t border-slate-800/80 space-y-2">
+          <button id="btn-export" disabled class="w-full min-h-[48px] rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span id="export-btn-text">Export Clip with Subtitles</span>
+          </button>
+          <div id="export-progress-wrap" class="hidden">
+            <div class="flex justify-between text-[11px] text-emerald-300 mb-1">
+              <span id="export-status">Rendering frames &amp; audio...</span>
+              <span id="export-pct">0%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="export-bar" class="h-full bg-emerald-400 transition-all" style="width: 0%"></div>
+            </div>
+          </div>
+          <a id="download-ready-link" class="hidden w-full min-h-[44px] rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 transition" download="viral-clip.webm">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            <span>Tap to Save Exported Video</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: Trim, Framing & Subtitles (4 cols) -->
+    <section class="lg:col-span-4 flex flex-col gap-4">
+
+      <!-- Trim & Framing Card -->
+      <div class="bg-[#111622] border border-slate-800 rounded-2xl p-4 space-y-3">
+        <span class="text-xs font-bold uppercase tracking-wider text-amber-400 block">Clip Trim &amp; 9:16 Framing</span>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[11px] text-slate-400 block mb-1">Start (sec)</label>
+            <input id="input-start" type="number" step="0.5" min="0" value="0" disabled class="w-full min-h-[40px] px-3 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-mono" />
+          </div>
+          <div>
+            <label class="text-[11px] text-slate-400 block mb-1">End (sec)</label>
+            <input id="input-end" type="number" step="0.5" min="1" value="15" disabled class="w-full min-h-[40px] px-3 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-mono" />
+          </div>
+        </div>
+
+        <div id="framing-controls" class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="select-crop-mode" class="text-[11px] text-slate-400">9:16 Layout</label>
+            <select id="select-crop-mode" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white">
+              <option value="fill">Fill &amp; Crop (Full Screen)</option>
+              <option value="fit-blur">Fit + Blurred Background</option>
+              <option value="gaming-split">Gaming (Facecam Top + Game)</option>
+            </select>
+          </div>
+
+          <div id="facecam-corner-wrap" class="hidden flex items-center justify-between gap-2">
+            <label for="select-cam-corner" class="text-[11px] text-slate-400">Facecam Position</label>
+            <select id="select-cam-corner" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white">
+              <option value="top-left">Top-Left</option>
+              <option value="top-right">Top-Right</option>
+              <option value="bottom-left">Bottom-Left</option>
+              <option value="bottom-right">Bottom-Right</option>
+            </select>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-0.5">
+            <div>
+              <span class="text-[11px] font-semibold text-slate-200 block">Auto Face Tracking</span>
+              <span id="face-track-status" class="text-[10px] text-slate-400">Follows speaker / face automatically</span>
+            </div>
+            <button type="button" id="btn-face-track" aria-pressed="false" class="min-h-[32px] px-3 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300 transition">Off</button>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+              <span>Horizontal Pan (Left / Center / Right)</span>
+              <span id="pan-val">50%</span>
+            </div>
+            <input id="input-pan" type="range" min="0" max="100" value="50" class="w-full" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Subtitle Style & Editor -->
+      <div class="bg-[#111622] border border-slate-800 rounded-2xl p-4 flex-1 flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-bold uppercase tracking-wider text-fuchsia-400">Viral Subtitles</span>
+          <select id="select-sub-style" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-semibold text-white">
+            <option value="hormozi">Bold Pop (Yellow/White)</option>
+            <option value="karaoke">Neon Pill Highlight</option>
+            <option value="clean">Clean Minimal</option>
+            <option value="none">No Subtitles</option>
+          </select>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <button id="btn-auto-sub-voice" disabled class="flex-1 min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold text-slate-200 flex items-center justify-center gap-1.5">
+            <i data-lucide="mic" class="w-3.5 h-3.5 text-fuchsia-400"></i>
+            <span>Quick Paste / Auto-Time</span>
+          </button>
+          <button id="btn-add-sub" disabled class="min-h-[38px] px-3 py-1.5 rounded-xl bg-violet-600/25 hover:bg-violet-600/40 border border-violet-500/40 disabled:opacity-40 text-xs font-semibold text-violet-200 flex items-center gap-1">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Line</span>
+          </button>
+        </div>
+
+        <div id="subtitles-list" class="space-y-2 overflow-y-auto custom-scroll flex-1 max-h-[270px] pr-1">
+          <p class="text-xs text-slate-500 text-center py-6">Subtitles for the selected clip appear here. You can edit any word or timing.</p>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Hidden Video Source -->
+  <video id="source-video" playsinline crossorigin="anonymous" class="hidden"></video>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-semibold text-white shadow-2xl"></div>
+
+  <!-- Gemini API Key Modal -->
+  <div id="modal-api" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#111622] border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-white">Optional: Gemini AI Key (Free Tier)</h2>
+        <button id="close-api-modal" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Without a key, ClipSpark uses <strong>built-in offline audio energy detection</strong> to find loud/exciting moments.
+        If you paste a free Gemini API key from Google AI Studio, it will also <strong>transcribe speech into subtitles</strong> and <strong>score why each hook can go viral</strong>. Saved only on your device.
+      </p>
+      <input id="input-api-key" type="password" placeholder="AIzaSy..." class="w-full min-h-[42px] px-3 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white" />
+      <div>
+        <label for="input-backend-url" class="text-[11px] font-semibold text-slate-400 block mb-1">Optional: Personal Clip Server URL (for 1-click YouTube MP4)</label>
+        <div class="flex gap-2">
+          <input id="input-backend-url" type="url" placeholder="https://your-clip-server.onrender.com" class="flex-1 min-w-0 min-h-[40px] px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+          <button type="button" id="btn-test-server" class="min-h-[40px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-sky-300 shrink-0">Test</button>
+        </div>
+        <p id="server-test-status" class="hidden text-[11px] mt-1"></p>
+      </div>
+      <div class="flex gap-2">
+        <button id="btn-save-key" class="flex-1 min-h-[42px] rounded-xl bg-violet-600 hover:bg-violet-500 text-sm font-bold text-white">Save Key</button>
+        <button id="btn-clear-key" class="min-h-[42px] px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold text-slate-300">Clear</button>
+      </div>
+      <button type="button" id="btn-copy-key-link" class="w-full min-h-[40px] rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-emerald-300 flex items-center justify-center gap-1.5 transition">
+        <i data-lucide="bookmark-plus" class="w-4 h-4"></i>
+        <span>Copy Bookmark Link (Auto-Saves Key)</span>
+      </button>
+      <button type="button" id="btn-download-personal" class="w-full min-h-[42px] rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5 transition">
+        <i data-lucide="download" class="w-4 h-4"></i>
+        <span>Save Personal App to iPad (.html with Key)</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Livestream Guide Modal -->
+  <div id="modal-stream" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#111622] border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-white">How to Clip Livestreams on iPad</h2>
+        <button id="close-stream-modal" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <ol class="text-xs text-slate-300 space-y-2 list-decimal pl-4 leading-relaxed">
+        <li>Web browsers block websites from directly downloading YouTube/Twitch/Kick streams.</li>
+        <li>On your iPad, either <strong>Screen Record</strong> the funny/intense part of a livestream (Control Center &rarr; Screen Record) or save the VOD MP4 to your <strong>Files</strong> app.</li>
+        <li>Tap <strong>Upload Video / VOD</strong> here &rarr; ClipSpark finds the peak moments, crops to <strong>9:16</strong>, adds viral subtitles, and exports it ready for TikTok, Reels, or YouTube Shorts!</li>
+      </ol>
+      <button id="btn-got-it-stream" class="w-full min-h-[42px] rounded-xl bg-violet-600 hover:bg-violet-500 text-sm font-bold text-white">Got it</button>
+    </div>
+  </div>
+
+  <!-- Platform Link Helper Modal -->
+  <div id="modal-link-help" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#111622] border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-white" id="link-help-title">Link Detected</h2>
+        <button id="close-link-help" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed" id="link-help-desc">
+        Web browsers block apps from directly downloading videos from <strong class="text-white" id="link-platform-name">YouTube</strong>.
+      </p>
+      <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2 text-xs text-slate-300">
+        <p class="font-semibold text-violet-300">How to clip this link in 30 seconds on iPad:</p>
+        <ol class="list-decimal pl-4 space-y-1.5 leading-relaxed">
+          <li>Tap <strong>Open Link</strong> below and either <strong>Screen Record</strong> the best part or save the MP4 to your iPad <strong>Files</strong> app.</li>
+          <li>Come back here and tap <strong>Upload Video / VOD</strong> &mdash; ClipSpark will auto-crop to <strong>9:16</strong>, add viral subtitles, and export!</li>
+        </ol>
+      </div>
+      <div class="flex gap-2">
+        <a id="link-help-open-url" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 min-h-[42px] rounded-xl bg-violet-600 hover:bg-violet-500 text-sm font-bold text-white flex items-center justify-center gap-1.5">
+          <i data-lucide="external-link" class="w-4 h-4"></i>
+          <span>Open Link</span>
+        </a>
+        <button id="btn-close-link-help" class="min-h-[42px] px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold text-slate-200">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- YouTube Clip Export Package Modal -->
+  <div id="modal-yt-export" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#111622] border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-white">YouTube Clip Package Ready</h2>
+        <button id="close-yt-export" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Web browsers cannot download raw MP4 files directly from YouTube without a personal server. Here is your ready-to-use clip package (or upload an MP4 file for direct video export):
+      </p>
+      <div id="yt-export-summary" class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-200 font-mono whitespace-pre-wrap max-h-40 overflow-y-auto custom-scroll"></div>
+      <div class="flex flex-col sm:flex-row gap-2">
+        <a id="btn-download-srt" href="#" download="viral-subtitles.srt" class="flex-1 min-h-[42px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold flex items-center justify-center gap-1.5">
+          <i data-lucide="subtitles" class="w-4 h-4"></i>
+          <span>Download Subtitles (.srt)</span>
+        </a>
+        <button id="btn-copy-yt-plan" class="flex-1 min-h-[42px] rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-bold text-white flex items-center justify-center gap-1.5">
+          <i data-lucide="copy" class="w-4 h-4"></i>
+          <span>Copy Timestamps</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Paste Script Modal -->
+  <div id="modal-paste-sub" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#111622] border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-white">Quick Auto-Time Subtitles</h2>
+        <button id="close-paste-modal" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-slate-400">Paste what is being said in this clip. ClipSpark will automatically split it into punchy 2–4 word viral subtitle lines timed across your clip.</p>
+      <textarea id="input-paste-script" rows="4" placeholder="Wait till you see what happens at the end! Nobody expected this clutch play..." class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white"></textarea>
+      <button id="btn-apply-paste-script" class="w-full min-h-[42px] rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-sm font-bold text-white">Generate Timed Subtitles</button>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      videoUrl: null,
+      youtubeUrl: null,
+      youtubeId: null,
+      fileObj: null,
+      duration: 0,
+      clipCount: 5,
+      nicheStyle: 'high-energy',
+      ratio: '9:16',
+      cropMode: 'fill',
+      camCorner: 'top-left',
+      faceTrack: false,
+      lastTrackTime: 0,
+      panX: 50,
+      subStyle: 'hormozi',
+      clips: [],
+      activeClipId: null,
+      isPlaying: false,
+      isExporting: false,
+      rafId: null,
+      geminiKey: '',
+      backendUrl: ''
+    };
+
+    const trackCanvas = document.createElement('canvas');
+    trackCanvas.width = 160;
+    trackCanvas.height = 90;
+    const trackCtx = trackCanvas.getContext('2d', { willReadFrequently: true });
+    const faceDetector = ('FaceDetector' in window) ? new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 }) : null;
+
+    function persistSettings(key, backend) {
+      try {
+        if (key) localStorage.setItem('clipspark_gemini_key', key);
+        else localStorage.removeItem('clipspark_gemini_key');
+        if (backend) localStorage.setItem('clipspark_backend_url', backend);
+        else localStorage.removeItem('clipspark_backend_url');
+      } catch (e) {}
+      try {
+        if (key) sessionStorage.setItem('clipspark_gemini_key', key);
+        else sessionStorage.removeItem('clipspark_gemini_key');
+        if (backend) sessionStorage.setItem('clipspark_backend_url', backend);
+        else sessionStorage.removeItem('clipspark_backend_url');
+      } catch (e) {}
+      try {
+        window.name = JSON.stringify({ clipsparkKey: key || '', clipsparkBackend: backend || '' });
+      } catch (e) {}
+    }
+
+    (function restoreSettings() {
+      try {
+        if (window.__CLIPSPARK_CONFIG__) {
+          if (window.__CLIPSPARK_CONFIG__.key) state.geminiKey = window.__CLIPSPARK_CONFIG__.key;
+          if (window.__CLIPSPARK_CONFIG__.server) state.backendUrl = window.__CLIPSPARK_CONFIG__.server;
+        }
+      } catch (e) {}
+      try {
+        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+        const hashKey = hashParams.get('key');
+        const hashSrv = hashParams.get('server');
+        if (hashKey || hashSrv) {
+          if (hashKey) state.geminiKey = hashKey.trim();
+          if (hashSrv) state.backendUrl = hashSrv.trim();
+          persistSettings(state.geminiKey, state.backendUrl);
+          try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+        }
+      } catch (e) {}
+
+      if (!state.backendUrl) {
+        try {
+          if (window.location.hostname.includes('onrender.com')) {
+            state.backendUrl = window.location.origin;
+          }
+        } catch (e) {}
+      }
+
+      if (!state.geminiKey) {
+        try {
+          state.geminiKey = localStorage.getItem('clipspark_gemini_key') || sessionStorage.getItem('clipspark_gemini_key') || '';
+          state.backendUrl = localStorage.getItem('clipspark_backend_url') || sessionStorage.getItem('clipspark_backend_url') || '';
+        } catch (e) {}
+      }
+
+      if (!state.geminiKey) {
+        try {
+          if (window.name && window.name.startsWith('{')) {
+            const parsed = JSON.parse(window.name);
+            if (parsed.clipsparkKey) state.geminiKey = parsed.clipsparkKey;
+            if (parsed.clipsparkBackend) state.backendUrl = parsed.clipsparkBackend;
+          }
+        } catch (e) {}
+      }
+    })();
+
+    const $ = (id) => document.getElementById(id);
+    const videoEl = $('source-video');
+    const canvas = $('preview-canvas');
+    const ctx = canvas.getContext('2d');
+
+    function showToast(msg) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.add('hidden'), 3200);
+    }
+
+    function fmtTime(sec) {
+      if (!isFinite(sec) || sec < 0) sec = 0;
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    function updateApiBadge() {
+      $('api-status-label').textContent = state.geminiKey ? 'AI Key Active' : 'AI Key (Optional)';
+    }
+
+    function syncCanvasResolution() {
+      if (state.ratio === '9:16') {
+        canvas.width = 540;
+        canvas.height = 960;
+        $('framing-controls').classList.remove('hidden');
+      } else {
+        canvas.width = 960;
+        canvas.height = 540;
+        $('framing-controls').classList.add('hidden');
+      }
+      renderFrame();
+    }
+
+    function renderFrame() {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.fillStyle = '#05070b';
+      ctx.fillRect(0, 0, w, h);
+
+      if (videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
+        const vw = videoEl.videoWidth;
+        const vh = videoEl.videoHeight;
+        const targetAspect = w / h;
+        const srcAspect = vw / vh;
+
+        if (state.ratio === '9:16' && state.cropMode === 'gaming-split') {
+          // Top 36%: Facecam crop from chosen corner; Bottom 64%: Gameplay center/panned
+          const camH = Math.round(h * 0.36);
+          const gameH = h - camH;
+          const camSrcW = vw * 0.34;
+          const camSrcH = vh * 0.36;
+          let camSx = 0, camSy = 0;
+          if (state.camCorner.includes('right')) camSx = vw - camSrcW;
+          if (state.camCorner.includes('bottom')) camSy = vh - camSrcH;
+          ctx.drawImage(videoEl, camSx, camSy, camSrcW, camSrcH, 0, 0, w, camH);
+
+          // Divider bar
+          ctx.fillStyle = '#8b5cf6';
+          ctx.fillRect(0, camH - 2, w, 4);
+
+          // Bottom Gameplay
+          const gAspect = w / gameH;
+          let gSw = vw, gSh = vh, gSx = 0, gSy = 0;
+          if (srcAspect > gAspect) {
+            gSw = vh * gAspect;
+            gSx = (vw - gSw) * (state.panX / 100);
+          } else {
+            gSh = vw / gAspect;
+            gSy = (vh - gSh) / 2;
+          }
+          ctx.drawImage(videoEl, gSx, gSy, gSw, gSh, 0, camH + 2, w, gameH - 2);
+        } else if (state.ratio === '9:16' && state.cropMode === 'fit-blur') {
+          ctx.save();
+          ctx.filter = 'blur(18px) brightness(0.55)';
+          const bgScale = Math.max(w / vw, h / vh);
+          const bw = vw * bgScale;
+          const bh = vh * bgScale;
+          ctx.drawImage(videoEl, (w - bw) / 2, (h - bh) / 2, bw, bh);
+          ctx.restore();
+
+          const fgScale = Math.min(w / vw, h / vh);
+          const fw = vw * fgScale;
+          const fh = vh * fgScale;
+          ctx.drawImage(videoEl, (w - fw) / 2, (h - fh) / 2, fw, fh);
+        } else {
+          let sx = 0, sy = 0, sw = vw, sh = vh;
+          if (srcAspect > targetAspect) {
+            sw = vh * targetAspect;
+            const maxOffset = vw - sw;
+            sx = maxOffset * (state.panX / 100);
+          } else {
+            sh = vw / targetAspect;
+            sy = (vh - sh) / 2;
+          }
+          ctx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, w, h);
+        }
+      }
+
+      const clip = getActiveClip();
+      if (clip && state.subStyle !== 'none') {
+        const t = videoEl.currentTime;
+        const sub = clip.subtitles.find(s => t >= s.start && t <= s.end);
+        if (sub && sub.text.trim()) {
+          drawSubtitle(sub.text.trim(), w, h);
+        }
+      }
+    }
+
+    function wrapLines(text, maxWidth) {
+      const words = text.split(/\s+/);
+      const lines = [];
+      let line = '';
+      for (const word of words) {
+        const test = line ? line + ' ' + word : word;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          lines.push(line);
+          line = word;
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    function drawSubtitle(text, w, h) {
+      const isVertical = state.ratio === '9:16';
+      const fontSize = isVertical ? 34 : 30;
+      const yBase = isVertical ? h * 0.76 : h * 0.84;
+      const maxWidth = w * 0.84;
+
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      if (state.subStyle === 'hormozi') {
+        ctx.font = `900 ${fontSize}px Inter, sans-serif`;
+        const upper = text.toUpperCase();
+        const lines = wrapLines(upper, maxWidth);
+        lines.forEach((line, idx) => {
+          const y = yBase + (idx - (lines.length - 1) / 2) * (fontSize * 1.18);
+          ctx.lineWidth = 8;
+          ctx.strokeStyle = '#000000';
+          ctx.strokeText(line, w / 2, y);
+          ctx.fillStyle = idx % 2 === 0 ? '#facc15' : '#ffffff';
+          ctx.fillText(line, w / 2, y);
+        });
+      } else if (state.subStyle === 'karaoke') {
+        ctx.font = `800 ${fontSize - 2}px Inter, sans-serif`;
+        const lines = wrapLines(text, maxWidth);
+        lines.forEach((line, idx) => {
+          const y = yBase + (idx - (lines.length - 1) / 2) * (fontSize * 1.3);
+          const metrics = ctx.measureText(line);
+          const padX = 16, padY = 8;
+          ctx.fillStyle = 'rgba(139, 92, 246, 0.92)';
+          const rx = w / 2 - metrics.width / 2 - padX;
+          const ry = y - fontSize / 2 - padY / 2;
+          const rw = metrics.width + padX * 2;
+          const rh = fontSize + padY;
+          ctx.beginPath();
+          if (ctx.roundRect) {
+            ctx.roundRect(rx, ry, rw, rh, 10);
+          } else {
+            ctx.rect(rx, ry, rw, rh);
+          }
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(line, w / 2, y);
+        });
+      } else if (state.subStyle === 'clean') {
+        ctx.font = `600 ${fontSize - 6}px Inter, sans-serif`;
+        const lines = wrapLines(text, maxWidth);
+        lines.forEach((line, idx) => {
+          const y = yBase + (idx - (lines.length - 1) / 2) * (fontSize * 1.2);
+          ctx.fillStyle = 'rgba(0,0,0,0.65)';
+          const mw = ctx.measureText(line).width + 20;
+          ctx.fillRect(w / 2 - mw / 2, y - fontSize / 2, mw, fontSize);
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillText(line, w / 2, y);
+        });
+      }
+      ctx.restore();
+    }
+
+    function getActiveClip() {
+      return state.clips.find(c => c.id === state.activeClipId) || null;
+    }
+
+    function selectClip(id) {
+      state.activeClipId = id;
+      const clip = getActiveClip();
+      if (!clip) return;
+
+      pauseVideo();
+      if (state.youtubeId) {
+        $('preview-canvas').classList.add('hidden');
+        $('yt-preview-wrap').classList.remove('hidden');
+        const startS = Math.max(0, Math.floor(clip.start));
+        const endS = Math.max(startS + 1, Math.ceil(clip.end));
+        $('yt-thumb').src = `https://i.ytimg.com/vi/${state.youtubeId}/hqdefault.jpg`;
+        $('yt-clip-badge').textContent = `${fmtTime(startS)} – ${fmtTime(endS)} (${endS - startS}s)`;
+        $('yt-jump-link').href = `https://www.youtube.com/watch?v=${state.youtubeId}&t=${startS}s`;
+        $('yt-jump-label').textContent = `Watch Clip at ${fmtTime(startS)} on YouTube`;
+        const firstSub = clip.subtitles?.[0]?.text || clip.title;
+        $('yt-sub-overlay').innerHTML = state.subStyle === 'none' ? '' :
+          `<span class="inline-block px-3 py-1.5 rounded-lg bg-black/85 text-yellow-300 font-extrabold text-sm sm:text-base uppercase tracking-wide shadow-lg">${firstSub}</span>`;
+      } else {
+        $('yt-preview-wrap').classList.add('hidden');
+        $('preview-canvas').classList.remove('hidden');
+        videoEl.currentTime = clip.start;
+      }
+      $('input-start').value = clip.start.toFixed(1);
+      $('input-end').value = clip.end.toFixed(1);
+      $('input-start').disabled = false;
+      $('input-end').disabled = false;
+      $('btn-play-pause').disabled = false;
+      $('clip-scrubber').disabled = false;
+      $('clip-scrubber').min = clip.start;
+      $('clip-scrubber').max = clip.end;
+      $('clip-scrubber').value = clip.start;
+      $('btn-export').disabled = false;
+      $('btn-auto-sub-voice').disabled = false;
+      $('btn-add-sub').disabled = false;
+      $('download-ready-link').classList.add('hidden');
+
+      updateTimeReadout();
+      renderClipsList();
+      renderSubtitlesList();
+      setTimeout(renderFrame, 60);
+    }
+
+    function updateTimeReadout() {
+      const clip = getActiveClip();
+      if (!clip) return;
+      $('time-current').textContent = fmtTime(videoEl.currentTime);
+      $('time-range').textContent = `Clip: ${fmtTime(clip.start)} – ${fmtTime(clip.end)}`;
+    }
+
+    function renderClipsList() {
+      const el = $('clips-list');
+      if (!state.clips.length) {
+        el.innerHTML = `<div class="text-center py-8 px-3 border border-dashed border-slate-800 rounded-xl"><p class="text-xs text-slate-400">No clips yet. Run <strong>Find Viral Clips</strong> or add a Custom clip.</p></div>`;
+        return;
+      }
+      el.innerHTML = state.clips.map(c => {
+        const active = c.id === state.activeClipId;
+        const scoreColor = c.score >= 85 ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-amber-500/20 text-amber-300 border-amber-500/40';
+        return `
+          <div data-clip-id="${c.id}" class="clip-card cursor-pointer p-3 rounded-xl border transition ${active ? 'bg-violet-600/15 border-violet-500' : 'bg-slate-900/70 border-slate-800 hover:border-slate-700'}">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-white truncate">${c.title}</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">${fmtTime(c.start)} &rarr; ${fmtTime(c.end)} (${Math.round(c.end - c.start)}s) &bull; ${c.subtitles.length} subs</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold border shrink-0 ${scoreColor}">${c.score}</span>
+            </div>
+            <p class="text-[11px] text-slate-300 mt-1.5 leading-snug">${c.reason}</p>
+          </div>
+        `;
+      }).join('');
+
+      el.querySelectorAll('.clip-card').forEach(card => {
+        card.addEventListener('click', () => selectClip(card.dataset.clipId));
+      });
+    }
+
+    function renderSubtitlesList() {
+      const clip = getActiveClip();
+      const el = $('subtitles-list');
+      if (!clip || !clip.subtitles.length) {
+        el.innerHTML = `<p class="text-xs text-slate-500 text-center py-6">No subtitle lines in this clip. Tap <strong>+ Line</strong> or <strong>Quick Paste</strong>.</p>`;
+        return;
+      }
+      el.innerHTML = clip.subtitles.map((s, idx) => `
+        <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-mono text-slate-400">${s.start.toFixed(1)}s – ${s.end.toFixed(1)}s</span>
+            <button data-del-sub="${idx}" class="text-slate-500 hover:text-rose-400 text-xs px-1">&times;</button>
+          </div>
+          <input data-edit-sub="${idx}" type="text" value="${s.text.replace(/"/g, '&quot;')}" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-white" />
+        </div>
+      `).join('');
+
+      el.querySelectorAll('[data-edit-sub]').forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          const i = Number(e.target.dataset.editSub);
+          clip.subtitles[i].text = e.target.value;
+          renderFrame();
+        });
+      });
+      el.querySelectorAll('[data-del-sub]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const i = Number(e.target.dataset.delSub);
+          clip.subtitles.splice(i, 1);
+          renderSubtitlesList();
+          renderClipsList();
+          renderFrame();
+        });
+      });
+    }
+
+    function playVideo() {
+      const clip = getActiveClip();
+      if (!clip) return;
+      if (videoEl.currentTime < clip.start || videoEl.currentTime >= clip.end) {
+        videoEl.currentTime = clip.start;
+      }
+      videoEl.play();
+      state.isPlaying = true;
+      $('play-icon').setAttribute('data-lucide', 'pause');
+      lucide.createIcons();
+      tickLoop();
+    }
+
+    function pauseVideo() {
+      videoEl.pause();
+      state.isPlaying = false;
+      cancelAnimationFrame(state.rafId);
+      $('play-icon').setAttribute('data-lucide', 'play');
+      lucide.createIcons();
+    }
+
+    async function runFaceTrackStep() {
+      if (!state.faceTrack || videoEl.readyState < 2 || videoEl.videoWidth === 0) return;
+      const now = performance.now();
+      if (now - state.lastTrackTime < 180) return;
+      state.lastTrackTime = now;
+
+      let targetPan = state.panX;
+      try {
+        if (faceDetector) {
+          const faces = await faceDetector.detect(videoEl);
+          if (faces && faces.length > 0) {
+            const box = faces[0].boundingBox;
+            const cx = (box.x + box.width / 2) / videoEl.videoWidth;
+            targetPan = Math.min(100, Math.max(0, cx * 100));
+          }
+        } else {
+          // Smart skin/center-weighted luminance centroid fallback
+          trackCtx.drawImage(videoEl, 0, 0, 160, 90);
+          const img = trackCtx.getImageData(0, 0, 160, 90).data;
+          let sumX = 0, weightSum = 0;
+          for (let y = 10; y < 70; y += 2) {
+            for (let x = 0; x < 160; x += 2) {
+              const idx = (y * 160 + x) * 4;
+              const r = img[idx], g = img[idx + 1], b = img[idx + 2];
+              // Skin-tone & bright subject heuristic
+              const isSubject = (r > 85 && g > 45 && b > 30 && r > g && r > b && (r - g) > 12);
+              if (isSubject) {
+                sumX += x;
+                weightSum += 1;
+              }
+            }
+          }
+          if (weightSum > 25) {
+            targetPan = Math.min(100, Math.max(0, (sumX / weightSum / 160) * 100));
+          }
+        }
+        state.panX = Math.round(state.panX * 0.72 + targetPan * 0.28);
+        $('input-pan').value = state.panX;
+        $('pan-val').textContent = state.panX + '%';
+      } catch (e) {}
+    }
+
+    function tickLoop() {
+      if (!state.isPlaying) return;
+      const clip = getActiveClip();
+      if (clip && videoEl.currentTime >= clip.end) {
+        videoEl.currentTime = clip.start;
+      }
+      runFaceTrackStep();
+      $('clip-scrubber').value = videoEl.currentTime;
+      updateTimeReadout();
+      renderFrame();
+      state.rafId = requestAnimationFrame(tickLoop);
+    }
+
+    function buildDistinctFallbackClips(totalDur, count, styleLabel) {
+      const dur = Math.max(3, totalDur || 15);
+      const segLen = Math.max(2, dur / count);
+      const hooks = [
+        'WAIT FOR THIS MOMENT! Nobody saw this coming!',
+        'Here is the exact reason this went viral!',
+        'Watch till the very end — pure gold!',
+        'Most people completely miss this part!',
+        'Unbelievable reaction right here!'
+      ];
+      const out = [];
+      for (let i = 0; i < count; i++) {
+        const s = Number((i * segLen).toFixed(1));
+        const e = Number(Math.min(dur, (i + 1) * segLen).toFixed(1));
+        if (e <= s) continue;
+        const score = Math.max(74, 96 - i * 3);
+        out.push({
+          start: s,
+          end: e,
+          score,
+          title: `${styleLabel} Clip #${i + 1} (${Math.round(e - s)}s)`,
+          reason: `Distinct ${styleLabel.toLowerCase()} segment #${i + 1} formatted for ${state.ratio}.`,
+          subtitles: autoSplitTextToSubs(hooks[i % hooks.length], s, e)
+        });
+      }
+      return out;
+    }
+
+    let activeAnalyzeController = null;
+
+    async function analyzeYoutubeWithGemini(ytUrl, targetCount = 5, styleLabel = 'Viral', forcedRange = null, modelName = 'gemini-3.5-flash-lite', retried = false) {
+      const winVal = forcedRange || $('select-yt-window').value;
+      const videoMeta = { fps: 0.1 };
+      let rangeHint = '';
+      if (winVal !== 'full' && winVal.includes('-')) {
+        const [sOff, eOff] = winVal.split('-');
+        videoMeta.startOffset = `${sOff}s`;
+        videoMeta.endOffset = `${eOff}s`;
+        rangeHint = ` Focus on the segment from ${sOff}s to ${eOff}s and return absolute video timestamps in seconds.`;
+      }
+      const prompt = `Watch this YouTube video and find ${targetCount} DIFFERENT, non-overlapping viral clips in "${styleLabel}" style for ${state.ratio}.${rangeHint} Return a JSON array of ${targetCount} objects with schema: [{"start":number,"end":number,"score":number,"title":string,"reason":string,"subtitles":[{"start":number,"end":number,"text":string}]}]. Timestamps must be in seconds matching the actual spoken dialogue in the video, and each subtitle must be 2-4 words of real spoken dialogue.`;
+
+      activeAnalyzeController = new AbortController();
+      const timeoutId = setTimeout(() => activeAnalyzeController && activeAnalyzeController.abort('timeout'), 120000);
+      let elapsed = 0;
+      const pulse = setInterval(() => {
+        elapsed += 2;
+        const pct = Math.min(92, 55 + Math.round(elapsed * 0.4));
+        setAnalyzeProgress(pct, forcedRange ? `Scanning 0–20 min slice... ${elapsed}s` : `Scanning YouTube video... ${elapsed}s`);
+      }, 2000);
+
+      try {
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(state.geminiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: activeAnalyzeController.signal,
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { file_data: { file_uri: ytUrl }, videoMetadata: videoMeta },
+                { text: prompt }
+              ]
+            }],
+            generationConfig: {
+              responseMimeType: 'application/json',
+              mediaResolution: 'MEDIA_RESOLUTION_LOW'
+            }
+          })
+        });
+        const data = await resp.json();
+        if (data.error) {
+          const msg = data.error.message || '';
+          if (!forcedRange && winVal === 'full' && (msg.includes('maximum number of tokens') || msg.includes('1048576'))) {
+            clearTimeout(timeoutId);
+            clearInterval(pulse);
+            setAnalyzeProgress(60, 'Long stream detected — auto-scanning 0–20 min...');
+            $('select-yt-window').value = '0-1200';
+            return await analyzeYoutubeWithGemini(ytUrl, targetCount, styleLabel, '0-1200', modelName, retried);
+          }
+          if (!retried && (msg.toLowerCase().includes('high demand') || msg.toLowerCase().includes('overloaded') || resp.status === 503)) {
+            clearTimeout(timeoutId);
+            clearInterval(pulse);
+            setAnalyzeProgress(60, 'Server busy — auto-retrying...');
+            await new Promise(r => setTimeout(r, 2500));
+            return await analyzeYoutubeWithGemini(ytUrl, targetCount, styleLabel, forcedRange, 'gemini-2.5-flash-lite', true);
+          }
+          throw new Error(msg || 'Gemini YouTube analysis failed');
+        }
+        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        } catch (e) {}
+        const match = raw.match(/\[[\s\S]*\]/);
+        return match ? JSON.parse(match[0]) : null;
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          throw new Error('Scan stopped or timed out (2 min). Try picking a 20-min slice in "Long Video Range"!');
+        }
+        throw err;
+      } finally {
+        clearTimeout(timeoutId);
+        clearInterval(pulse);
+        activeAnalyzeController = null;
+      }
+    }
+
+    async function analyzeVideo() {
+      if (!state.fileObj && !state.videoUrl && !state.youtubeUrl) return;
+      const targetCount = state.clipCount || 5;
+      const styleMap = {
+        'podcast': 'Podcast',
+        'high-energy': 'High Energy',
+        'commentary': 'Commentary',
+        'minimal': 'Minimal',
+        'gaming': 'Gaming'
+      };
+      const styleLabel = styleMap[state.nicheStyle] || 'Viral';
+
+      $('btn-analyze').disabled = true;
+      $('analyze-progress-wrap').classList.remove('hidden');
+      setAnalyzeProgress(15, `Scanning for ${targetCount} ${styleLabel} clips...`);
+
+      try {
+        let candidates = [];
+        if (state.youtubeUrl) {
+          if (!state.geminiKey) {
+            showToast('Add your free Gemini AI Key (top right) so AI can watch & find clips from YouTube links!');
+            $('modal-api').classList.remove('hidden');
+            $('btn-analyze').disabled = false;
+            $('analyze-progress-wrap').classList.add('hidden');
+            return;
+          }
+          setAnalyzeProgress(55, `AI is watching YouTube link for ${targetCount} ${styleLabel} clips...`);
+          const ytClips = await analyzeYoutubeWithGemini(state.youtubeUrl, targetCount, styleLabel);
+          if (ytClips && ytClips.length) {
+            candidates = ytClips;
+          } else {
+            throw new Error('Could not extract clips from this YouTube link');
+          }
+        } else if (state.fileObj) {
+          const arrayBuf = await state.fileObj.arrayBuffer();
+          setAnalyzeProgress(40, 'Analyzing excitement & speech peaks...');
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          const actx = new AudioCtx();
+          const audioBuf = await actx.decodeAudioData(arrayBuf.slice(0));
+          candidates = detectEnergyPeaks(audioBuf, state.duration, targetCount, styleLabel);
+          await actx.close();
+        } else {
+          candidates = buildDistinctFallbackClips(state.duration, targetCount, styleLabel);
+        }
+
+        if (state.geminiKey && state.fileObj && state.fileObj.size < 18 * 1024 * 1024) {
+          setAnalyzeProgress(70, `Asking Gemini AI for ${targetCount} ${styleLabel} clips...`);
+          const aiClips = await analyzeWithGemini(state.fileObj, state.duration, targetCount, styleLabel);
+          if (aiClips && aiClips.length) {
+            candidates = aiClips;
+          }
+        } else {
+          candidates.forEach((c, idx) => {
+            if (!c.subtitles || !c.subtitles.length) {
+              const sampleLines = [
+                'WAIT FOR THIS MOMENT! Nobody saw this coming!',
+                'Watch till the very end — this is insane!',
+                'Here is the biggest takeaway right here!',
+                'You need to hear this part again!',
+                'Pure viral energy in this clip!'
+              ];
+              c.subtitles = autoSplitTextToSubs(sampleLines[idx % sampleLines.length], c.start, c.end);
+            }
+          });
+        }
+
+        setAnalyzeProgress(100, 'Done!');
+        state.clips = candidates
+          .map((c, i) => {
+            const s = Math.max(0, Number(c.start) || 0);
+            const e = Math.max(s + 2, Number(c.end) || (s + 15));
+            return { ...c, start: s, end: e, score: Number(c.score) || 80, subtitles: Array.isArray(c.subtitles) ? c.subtitles : [], id: 'clip_' + Date.now() + '_' + i };
+          })
+          .sort((a, b) => b.score - a.score);
+        selectClip(state.clips[0].id);
+        showToast(`Generated ${state.clips.length} distinct ${styleLabel} clips!`);
+      } catch (err) {
+        console.error(err);
+        if (state.youtubeUrl) {
+          showToast('AI error: ' + (err?.message || 'Could not analyze this YouTube link. Check your API key or try another public YouTube video.'));
+        } else {
+          state.clips = buildDistinctFallbackClips(state.duration, targetCount, styleLabel)
+            .map((c, i) => ({ ...c, id: 'clip_' + Date.now() + '_' + i }));
+          selectClip(state.clips[0].id);
+          showToast(`Created ${state.clips.length} distinct clips.`);
+        }
+      } finally {
+        $('btn-analyze').disabled = false;
+        setTimeout(() => $('analyze-progress-wrap').classList.add('hidden'), 1200);
+      }
+    }
+
+    function setAnalyzeProgress(pct, text) {
+      $('analyze-pct').textContent = pct + '%';
+      $('analyze-bar').style.width = pct + '%';
+      $('analyze-status').textContent = text;
+    }
+
+    function detectEnergyPeaks(audioBuf, totalDur, targetCount = 5, styleLabel = 'Viral') {
+      const ch = audioBuf.getChannelData(0);
+      const sr = audioBuf.sampleRate;
+      const winSec = 1;
+      const winSamples = sr * winSec;
+      const energies = [];
+      for (let i = 0; i < ch.length; i += winSamples) {
+        let sum = 0;
+        const end = Math.min(i + winSamples, ch.length);
+        for (let j = i; j < end; j++) sum += ch[j] * ch[j];
+        energies.push(Math.sqrt(sum / (end - i)));
+      }
+      const clipLen = Math.min(32, Math.max(4, Math.floor(totalDur / Math.max(1, targetCount))));
+      const step = Math.max(2, Math.floor(clipLen * 0.75));
+      const scored = [];
+      for (let s = 0; s <= Math.max(0, energies.length - clipLen); s += step) {
+        const slice = energies.slice(s, s + clipLen);
+        if (!slice.length) continue;
+        const avg = slice.reduce((a, b) => a + b, 0) / slice.length;
+        const peak = Math.max(...slice);
+        scored.push({ start: s, end: Number(Math.min(totalDur, s + clipLen).toFixed(1)), energy: avg + peak * 0.65 });
+      }
+      scored.sort((a, b) => b.energy - a.energy);
+
+      // Pick targetCount distinct clips (avoid heavy overlap)
+      const picked = [];
+      for (const cand of scored) {
+        if (picked.length >= targetCount) break;
+        const overlaps = picked.some(p => Math.min(p.end, cand.end) - Math.max(p.start, cand.start) > clipLen * 0.45);
+        if (!overlaps) picked.push(cand);
+      }
+      // If video is short and we still need more distinct clips, fill from evenly spaced slices
+      if (picked.length < targetCount) {
+        const even = buildDistinctFallbackClips(totalDur, targetCount, styleLabel);
+        for (const e of even) {
+          if (picked.length >= targetCount) break;
+          const dup = picked.some(p => Math.abs(p.start - e.start) < 2);
+          if (!dup) picked.push({ start: e.start, end: e.end, energy: 0.5 });
+        }
+      }
+
+      const maxE = picked[0]?.energy || 1;
+      return picked.slice(0, targetCount).map((item, idx) => ({
+        start: item.start,
+        end: item.end,
+        score: Math.min(98, Math.max(72, Math.round(72 + ((item.energy || 0.5) / maxE) * 26))),
+        title: `${styleLabel} Hook #${idx + 1} (${Math.round(item.end - item.start)}s)`,
+        reason: idx === 0
+          ? `Top ${styleLabel.toLowerCase()} energy spike — strong scroll-stopper for ${state.ratio}.`
+          : `Distinct ${styleLabel.toLowerCase()} highlight #${idx + 1} for retention.`,
+        subtitles: []
+      }));
+    }
+
+    async function analyzeWithGemini(file, duration, targetCount = 5, styleLabel = 'Viral') {
+      try {
+        const base64 = await new Promise((res, rej) => {
+          const r = new FileReader();
+          r.onload = () => res(r.result.split(',')[1]);
+          r.onerror = rej;
+          r.readAsDataURL(file);
+        });
+        const prompt = `Analyze this ${Math.round(duration)}s video for ${targetCount} DIFFERENT, non-overlapping viral clips in "${styleLabel}" style for ${state.ratio}. Return ONLY a valid JSON array of ${targetCount} objects: [{"start":number,"end":number,"score":number,"title":string,"reason":string,"subtitles":[{"start":number,"end":number,"text":string}]}]. Keep each subtitle 2-4 words.`;
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(state.geminiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: file.type || 'video/mp4', data: base64 } }] }]
+          })
+        });
+        const data = await resp.json();
+        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const match = raw.match(/\[[\s\S]*\]/);
+        return match ? JSON.parse(match[0]) : null;
+      } catch (e) {
+        console.warn('Gemini fallback to offline:', e);
+        return null;
+      }
+    }
+
+    function autoSplitTextToSubs(text, start, end) {
+      const words = text.trim().split(/\s+/).filter(Boolean);
+      if (!words.length) return [];
+      const chunks = [];
+      for (let i = 0; i < words.length; i += 3) {
+        chunks.push(words.slice(i, i + 3).join(' '));
+      }
+      const dur = Math.max(1, end - start);
+      const step = dur / chunks.length;
+      return chunks.map((txt, idx) => ({
+        start: Number((start + idx * step).toFixed(1)),
+        end: Number((start + (idx + 1) * step).toFixed(1)),
+        text: txt
+      }));
+    }
+
+    function toSrtTime(sec) {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = Math.floor(sec % 60);
+      const ms = Math.round((sec - Math.floor(sec)) * 1000);
+      const pad = (n, w = 2) => String(n).padStart(w, '0');
+      return `${pad(h)}:${pad(m)}:${pad(s)},${pad(ms, 3)}`;
+    }
+
+    function buildSrt(clip) {
+      if (!clip.subtitles || !clip.subtitles.length) {
+        return `1\n00:00:00,000 --> ${toSrtTime(Math.max(1, clip.end - clip.start))}\n${clip.title}\n`;
+      }
+      return clip.subtitles.map((sub, i) => {
+        const s = Math.max(0, sub.start - clip.start);
+        const e = Math.max(s + 0.5, sub.end - clip.start);
+        return `${i + 1}\n${toSrtTime(s)} --> ${toSrtTime(e)}\n${sub.text}`;
+      }).join('\n\n');
+    }
+
+    async function exportClip() {
+      const clip = getActiveClip();
+      if (!clip || state.isExporting) return;
+      if (state.youtubeId) {
+        if (state.backendUrl) {
+          let baseServer = state.backendUrl.trim().replace(/\/$/, '');
+          if (!/^https?:\/\//i.test(baseServer)) baseServer = 'https://' + baseServer;
+          state.isExporting = true;
+          $('btn-export').disabled = true;
+          $('download-ready-link').classList.add('hidden');
+          $('export-progress-wrap').classList.remove('hidden');
+          $('export-status').textContent = 'Waking up Render server (up to 60s)...';
+          $('export-pct').textContent = '20%';
+          $('export-bar').style.width = '20%';
+          try {
+            await fetch(`${baseServer}/health`, { method: 'GET' }).catch(() => null);
+            $('export-status').textContent = 'Cutting & rendering MP4 on server...';
+            $('export-pct').textContent = '60%';
+            $('export-bar').style.width = '60%';
+
+            const resp = await fetch(`${baseServer}/api/clip`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                url: state.youtubeUrl,
+                start: clip.start,
+                end: clip.end,
+                ratio: state.ratio,
+                cropMode: state.cropMode,
+                camCorner: state.camCorner,
+                subStyle: state.subStyle,
+                subtitles: clip.subtitles
+              })
+            });
+            if (!resp.ok) {
+              const errTxt = await resp.text().catch(() => '');
+              throw new Error(`Server returned ${resp.status}: ${errTxt.slice(0, 120) || 'Render failed'}`);
+            }
+            const blob = await resp.blob();
+            const url = URL.createObjectURL(blob);
+            const link = $('download-ready-link');
+            link.href = url;
+            link.download = `clipspark-${state.youtubeId}-${Math.round(clip.start)}s.mp4`;
+            link.classList.remove('hidden');
+            $('export-pct').textContent = '100%';
+            $('export-bar').style.width = '100%';
+            showToast('MP4 ready! Tap "Save Exported Video" below.');
+            return;
+          } catch (err) {
+            showToast('Server error: ' + (err?.message || 'Could not connect. Check that Render says Live.'));
+          } finally {
+            state.isExporting = false;
+            $('btn-export').disabled = false;
+            setTimeout(() => $('export-progress-wrap').classList.add('hidden'), 1500);
+          }
+        }
+
+        const srtText = buildSrt(clip);
+        const srtBlob = new Blob([srtText], { type: 'text/plain;charset=utf-8' });
+        const srtUrl = URL.createObjectURL(srtBlob);
+        $('btn-download-srt').href = srtUrl;
+        $('btn-download-srt').download = `clip-${state.youtubeId}-${Math.round(clip.start)}s.srt`;
+        $('yt-export-summary').textContent =
+          `Title: ${clip.title}\nCut: ${fmtTime(clip.start)} to ${fmtTime(clip.end)} (${Math.round(clip.end - clip.start)}s)\nRatio: ${state.ratio} (${state.cropMode})\nYouTube: ${state.youtubeUrl}&t=${Math.floor(clip.start)}s\n\nSubtitles:\n` +
+          (clip.subtitles || []).map(s => `[${fmtTime(s.start)}] ${s.text}`).join('\n');
+        $('modal-yt-export').classList.remove('hidden');
+        return;
+      }
+
+      pauseVideo();
+      state.isExporting = true;
+      $('btn-export').disabled = true;
+      $('download-ready-link').classList.add('hidden');
+      $('export-progress-wrap').classList.remove('hidden');
+
+      try {
+        const stream = canvas.captureStream(30);
+        if (videoEl.captureStream) {
+          const vStream = videoEl.captureStream();
+          vStream.getAudioTracks().forEach(t => stream.addTrack(t));
+        }
+
+        const mimeCandidates = [
+          'video/mp4',
+          'video/webm;codecs=vp9,opus',
+          'video/webm;codecs=vp8,opus',
+          'video/webm'
+        ];
+        const mimeType = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
+        const recorder = new MediaRecorder(stream, mimeType ? { mimeType, videoBitsPerSecond: 3500000 } : undefined);
+        const chunks = [];
+        recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+
+        const donePromise = new Promise(resolve => {
+          recorder.onstop = () => {
+            const blob = new Blob(chunks, { type: mimeType || 'video/webm' });
+            const url = URL.createObjectURL(blob);
+            const ext = (mimeType || '').includes('mp4') ? 'mp4' : 'webm';
+            const link = $('download-ready-link');
+            link.href = url;
+            link.download = `clipspark-${state.ratio.replace(':', 'x')}-${Date.now()}.${ext}`;
+            link.classList.remove('hidden');
+            resolve();
+          };
+        });
+
+        videoEl.currentTime = clip.start;
+        await new Promise(r => { videoEl.onseeked = r; });
+
+        recorder.start(200);
+        videoEl.play();
+
+        const total = Math.max(0.5, clip.end - clip.start);
+        await new Promise(resolve => {
+          function step() {
+            const elapsed = videoEl.currentTime - clip.start;
+            const pct = Math.min(100, Math.max(0, Math.round((elapsed / total) * 100)));
+            $('export-pct').textContent = pct + '%';
+            $('export-bar').style.width = pct + '%';
+            renderFrame();
+            if (videoEl.currentTime >= clip.end || videoEl.ended) {
+              videoEl.pause();
+              recorder.stop();
+              resolve();
+            } else {
+              requestAnimationFrame(step);
+            }
+          }
+          requestAnimationFrame(step);
+        });
+
+        await donePromise;
+        showToast('Export ready! Tap "Save Exported Video" below.');
+      } catch (err) {
+        console.error(err);
+        showToast('Export failed on this browser — try Safari/Chrome latest.');
+      } finally {
+        state.isExporting = false;
+        $('btn-export').disabled = false;
+        setTimeout(() => $('export-progress-wrap').classList.add('hidden'), 1500);
+      }
+    }
+
+    async function loadDemoClip() {
+      showToast('Generating demo clip...');
+      const demoCanvas = document.createElement('canvas');
+      demoCanvas.width = 640;
+      demoCanvas.height = 360;
+      const dctx = demoCanvas.getContext('2d');
+      const stream = demoCanvas.captureStream(24);
+
+      const rec = new MediaRecorder(stream);
+      const chunks = [];
+      rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+
+      const blobPromise = new Promise(res => {
+        rec.onstop = () => res(new Blob(chunks, { type: 'video/webm' }));
+      });
+
+      rec.start();
+      let frame = 0;
+      const totalFrames = 24 * 6;
+      await new Promise(resolve => {
+        const timer = setInterval(() => {
+          const t = frame / 24;
+          const grad = dctx.createLinearGradient(0, 0, 640, 360);
+          grad.addColorStop(0, `hsl(${(t * 45) % 360}, 70%, 28%)`);
+          grad.addColorStop(1, '#090b10');
+          dctx.fillStyle = grad;
+          dctx.fillRect(0, 0, 640, 360);
+
+          dctx.fillStyle = '#ffffff';
+          dctx.font = 'bold 34px Inter, sans-serif';
+          dctx.textAlign = 'center';
+          dctx.fillText('LIVE STREAM HIGHLIGHT', 320, 155);
+          dctx.fillStyle = '#facc15';
+          dctx.font = 'bold 26px Inter, sans-serif';
+          dctx.fillText(`Demo Timer: ${t.toFixed(1)}s`, 320, 205);
+
+          frame++;
+          if (frame >= totalFrames) {
+            clearInterval(timer);
+            rec.stop();
+            resolve();
+          }
+        }, 1000 / 24);
+      });
+
+      const blob = await blobPromise;
+      loadVideoSource(blob, 'demo-livestream-highlight.webm');
+    }
+
+    function loadVideoSource(fileOrBlob, name) {
+      if (state.videoUrl) URL.revokeObjectURL(state.videoUrl);
+      state.youtubeId = null;
+      state.youtubeUrl = null;
+      $('yt-scan-window-wrap').classList.add('hidden');
+      state.fileObj = fileOrBlob instanceof File ? fileOrBlob : null;
+      state.videoUrl = URL.createObjectURL(fileOrBlob);
+      videoEl.src = state.videoUrl;
+      videoEl.onloadedmetadata = () => {
+        state.duration = videoEl.duration || 6;
+        $('file-info-bar').classList.remove('hidden');
+        $('file-name').textContent = name;
+        $('file-meta').textContent = `Duration: ${fmtTime(state.duration)} • Ready for AI Scan`;
+        $('btn-analyze').disabled = false;
+        $('btn-add-custom-clip').disabled = false;
+        $('preview-empty').classList.add('hidden');
+        syncCanvasResolution();
+        const endT = Math.min(state.duration, 15);
+        state.clips = [{
+          id: 'clip_init',
+          start: 0,
+          end: endT,
+          score: 88,
+          title: 'Full Preview Clip',
+          reason: 'Tap "Find Viral Clips" to auto-detect peak moments.',
+          subtitles: autoSplitTextToSubs('Tap Find Viral Clips to auto-score hooks!', 0, endT)
+        }];
+        selectClip('clip_init');
+      };
+    }
+
+    async function handleLoadLink() {
+      const raw = $('input-video-link').value.trim();
+      if (!raw) {
+        showToast('Paste a video or stream link first.');
+        return;
+      }
+      let url;
+      try {
+        url = new URL(raw.startsWith('http') ? raw : 'https://' + raw);
+      } catch (e) {
+        showToast('Please enter a valid https:// link.');
+        return;
+      }
+
+      const host = url.hostname.toLowerCase();
+      const ytMatch = raw.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+      if (ytMatch) {
+        const ytId = ytMatch[1];
+        const cleanYtUrl = `https://www.youtube.com/watch?v=${ytId}`;
+        state.youtubeId = ytId;
+        state.youtubeUrl = cleanYtUrl;
+        state.fileObj = null;
+        state.videoUrl = null;
+        state.duration = 600;
+        $('file-info-bar').classList.remove('hidden');
+        $('yt-scan-window-wrap').classList.remove('hidden');
+        $('file-name').textContent = `YouTube Video (${ytId})`;
+        $('file-meta').textContent = 'Link loaded • Tap Find Viral Clips (uses Gemini AI)';
+        $('btn-analyze').disabled = false;
+        $('btn-add-custom-clip').disabled = false;
+        $('preview-empty').classList.add('hidden');
+        state.clips = [{
+          id: 'clip_yt_init',
+          start: 0,
+          end: 30,
+          score: 85,
+          title: 'YouTube Preview (0:00 – 0:30)',
+          reason: 'Tap "Find Viral Clips & Subtitles" for AI to scan this link.',
+          subtitles: [{ start: 0, end: 5, text: 'Tap Find Viral Clips!' }]
+        }];
+        selectClip('clip_yt_init');
+        if (!state.geminiKey) {
+          showToast('YouTube link loaded! Add your free Gemini AI Key (top right) to auto-find clips.');
+        } else {
+          showToast('YouTube link loaded! Tap Find Viral Clips & Subtitles.');
+        }
+        return;
+      }
+
+      const platforms = [
+        { match: ['twitch.tv'], name: 'Twitch' },
+        { match: ['kick.com'], name: 'Kick' },
+        { match: ['tiktok.com'], name: 'TikTok' },
+        { match: ['facebook.com', 'fb.watch', 'instagram.com'], name: 'Facebook / Instagram' }
+      ];
+      const hit = platforms.find(p => p.match.some(m => host.includes(m)));
+      if (hit) {
+        $('link-platform-name').textContent = hit.name;
+        $('link-help-title').textContent = `${hit.name} Link Detected`;
+        $('link-help-open-url').href = url.toString();
+        $('modal-link-help').classList.remove('hidden');
+        return;
+      }
+
+      $('btn-load-link').disabled = true;
+      $('btn-load-link').textContent = 'Loading...';
+      try {
+        const resp = await fetch(url.toString());
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const blob = await resp.blob();
+        if (!blob.type.startsWith('video/') && blob.size < 10000) {
+          throw new Error('Not a direct video file');
+        }
+        const name = url.pathname.split('/').pop() || 'linked-video.mp4';
+        const file = new File([blob], name, { type: blob.type || 'video/mp4' });
+        loadVideoSource(file, name);
+        showToast('Video link loaded! Tap Find Viral Clips.');
+      } catch (err) {
+        console.warn('Direct fetch failed, trying video element src:', err);
+        if (state.videoUrl) URL.revokeObjectURL(state.videoUrl);
+        state.fileObj = null;
+        state.videoUrl = url.toString();
+        videoEl.src = url.toString();
+        videoEl.onloadedmetadata = () => {
+          state.duration = videoEl.duration || 15;
+          $('file-info-bar').classList.remove('hidden');
+          $('file-name').textContent = url.pathname.split('/').pop() || 'linked-video';
+          $('file-meta').textContent = `Duration: ${fmtTime(state.duration)} • Linked Video`;
+          $('btn-analyze').disabled = false;
+          $('btn-add-custom-clip').disabled = false;
+          $('preview-empty').classList.add('hidden');
+          syncCanvasResolution();
+          const endT = Math.min(state.duration, 15);
+          state.clips = [{
+            id: 'clip_init',
+            start: 0,
+            end: endT,
+            score: 88,
+            title: 'Linked Preview Clip',
+            reason: 'Loaded from direct URL.',
+            subtitles: autoSplitTextToSubs('Tap Find Viral Clips or edit subtitles!', 0, endT)
+          }];
+          selectClip('clip_init');
+          showToast('Linked video loaded!');
+        };
+        videoEl.onerror = () => {
+          showToast('Could not load that URL directly. Use a direct .mp4 link or upload the file.');
+        };
+      } finally {
+        $('btn-load-link').disabled = false;
+        $('btn-load-link').innerHTML = '<i data-lucide="link" class="w-3.5 h-3.5 text-violet-400"></i><span>Load</span>';
+        lucide.createIcons();
+      }
+    }
+
+    $('btn-load-link').addEventListener('click', handleLoadLink);
+    $('input-video-link').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleLoadLink();
+    });
+    $('close-link-help').addEventListener('click', () => $('modal-link-help').classList.add('hidden'));
+    $('btn-close-link-help').addEventListener('click', () => $('modal-link-help').classList.add('hidden'));
+
+    $('video-upload').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (file) loadVideoSource(file, file.name);
+    });
+
+    $('btn-demo').addEventListener('click', loadDemoClip);
+    $('btn-analyze').addEventListener('click', analyzeVideo);
+    $('btn-cancel-analyze').addEventListener('click', () => {
+      if (activeAnalyzeController) activeAnalyzeController.abort('cancelled');
+    });
+
+    $('btn-add-custom-clip').addEventListener('click', () => {
+      const dur = state.duration || 15;
+      const newClip = {
+        id: 'clip_' + Date.now(),
+        start: 0,
+        end: Math.min(dur, 20),
+        score: 80,
+        title: `Custom Clip #${state.clips.length + 1}`,
+        reason: 'Manual clip — adjust Start/End seconds on the right.',
+        subtitles: []
+      };
+      state.clips.unshift(newClip);
+      selectClip(newClip.id);
+    });
+
+    document.querySelectorAll('.count-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.clipCount = Number(btn.dataset.count);
+        document.querySelectorAll('.count-btn').forEach(b => {
+          const active = Number(b.dataset.count) === state.clipCount;
+          b.className = `count-btn px-2.5 py-1 rounded-md text-xs font-bold transition ${active ? 'bg-violet-600 text-white' : 'text-slate-400 hover:text-white'}`;
+        });
+      });
+    });
+
+    document.querySelectorAll('.style-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.nicheStyle = btn.dataset.style;
+        document.querySelectorAll('.style-btn').forEach(b => {
+          const active = b.dataset.style === state.nicheStyle;
+          const span = b.dataset.style === 'gaming' ? 'col-span-2 ' : '';
+          b.className = `style-btn ${span}min-h-[34px] px-2 py-1 rounded-lg text-xs font-semibold transition ${active ? 'bg-violet-600/25 border border-violet-500 text-white' : 'bg-slate-900 border border-slate-800 text-slate-300 hover:border-slate-600'}`;
+        });
+        const presetMap = {
+          'podcast': 'karaoke',
+          'high-energy': 'hormozi',
+          'commentary': 'karaoke',
+          'minimal': 'clean',
+          'gaming': 'hormozi'
+        };
+        state.subStyle = presetMap[state.nicheStyle] || 'hormozi';
+        $('select-sub-style').value = state.subStyle;
+        if (state.nicheStyle === 'gaming') {
+          state.cropMode = 'gaming-split';
+          $('select-crop-mode').value = 'gaming-split';
+          $('facecam-corner-wrap').classList.remove('hidden');
+        }
+        renderFrame();
+      });
+    });
+
+    document.querySelectorAll('.ratio-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.ratio = btn.dataset.ratio;
+        document.querySelectorAll('.ratio-btn').forEach(b => {
+          const active = b.dataset.ratio === state.ratio;
+          const isSmall = b.closest('#clip-count-group') || b.classList.contains('px-2.5');
+          b.className = isSmall
+            ? `ratio-btn px-2.5 py-1 rounded-md text-xs font-bold transition ${active ? 'bg-violet-600 text-white' : 'text-slate-400 hover:text-white'}`
+            : `ratio-btn px-3 py-1.5 rounded-lg text-xs font-bold transition ${active ? 'bg-violet-600 text-white' : 'text-slate-400 hover:text-white'}`;
+        });
+        syncCanvasResolution();
+      });
+    });
+
+    $('select-crop-mode').addEventListener('change', (e) => {
+      state.cropMode = e.target.value;
+      $('facecam-corner-wrap').classList.toggle('hidden', state.cropMode !== 'gaming-split');
+      renderFrame();
+    });
+
+    $('select-cam-corner').addEventListener('change', (e) => {
+      state.camCorner = e.target.value;
+      renderFrame();
+    });
+
+    $('btn-face-track').addEventListener('click', () => {
+      state.faceTrack = !state.faceTrack;
+      const btn = $('btn-face-track');
+      btn.setAttribute('aria-pressed', String(state.faceTrack));
+      btn.textContent = state.faceTrack ? 'On' : 'Off';
+      btn.className = state.faceTrack
+        ? 'min-h-[32px] px-3 rounded-lg bg-emerald-500 text-slate-950 text-xs font-extrabold transition'
+        : 'min-h-[32px] px-3 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300 transition';
+      $('face-track-status').textContent = state.faceTrack
+        ? (faceDetector ? 'AI FaceDetector active' : 'Smart subject tracking active')
+        : 'Follows speaker / face automatically';
+    });
+
+    $('input-pan').addEventListener('input', (e) => {
+      state.panX = Number(e.target.value);
+      $('pan-val').textContent = state.panX + '%';
+      renderFrame();
+    });
+
+    $('select-sub-style').addEventListener('change', (e) => {
+      state.subStyle = e.target.value;
+      renderFrame();
+    });
+
+    $('btn-play-pause').addEventListener('click', () => {
+      state.isPlaying ? pauseVideo() : playVideo();
+    });
+
+    $('clip-scrubber').addEventListener('input', (e) => {
+      videoEl.currentTime = Number(e.target.value);
+      updateTimeReadout();
+      setTimeout(renderFrame, 30);
+    });
+
+    $('input-start').addEventListener('change', (e) => {
+      const clip = getActiveClip();
+      if (!clip) return;
+      clip.start = Math.max(0, Math.min(Number(e.target.value), clip.end - 1));
+      $('clip-scrubber').min = clip.start;
+      updateTimeReadout();
+      renderClipsList();
+    });
+
+    $('input-end').addEventListener('change', (e) => {
+      const clip = getActiveClip();
+      if (!clip) return;
+      clip.end = Math.min(state.duration || 9999, Math.max(Number(e.target.value), clip.start + 1));
+      $('clip-scrubber').max = clip.end;
+      updateTimeReadout();
+      renderClipsList();
+    });
+
+    $('btn-add-sub').addEventListener('click', () => {
+      const clip = getActiveClip();
+      if (!clip) return;
+      const cur = Number(videoEl.currentTime.toFixed(1));
+      clip.subtitles.push({ start: cur, end: Math.min(clip.end, cur + 2.5), text: 'New viral caption!' });
+      renderSubtitlesList();
+      renderClipsList();
+      renderFrame();
+    });
+
+    $('btn-export').addEventListener('click', exportClip);
+
+    $('btn-api-modal').addEventListener('click', () => {
+      $('input-api-key').value = state.geminiKey;
+      $('input-backend-url').value = state.backendUrl;
+      $('modal-api').classList.remove('hidden');
+    });
+    $('close-api-modal').addEventListener('click', () => $('modal-api').classList.add('hidden'));
+    $('btn-save-key').addEventListener('click', () => {
+      state.geminiKey = $('input-api-key').value.trim();
+      state.backendUrl = $('input-backend-url').value.trim();
+      persistSettings(state.geminiKey, state.backendUrl);
+      updateApiBadge();
+      $('modal-api').classList.add('hidden');
+      showToast('Key saved! It will stay remembered automatically.');
+    });
+    $('btn-clear-key').addEventListener('click', () => {
+      state.geminiKey = '';
+      state.backendUrl = '';
+      $('input-api-key').value = '';
+      $('input-backend-url').value = '';
+      persistSettings('', '');
+      updateApiBadge();
+      $('modal-api').classList.add('hidden');
+      showToast('Settings cleared.');
+    });
+        $('btn-test-server').addEventListener('click', async () => {
+      let srv = $('input-backend-url').value.trim().replace(/\/$/, '');
+      const statusEl = $('server-test-status');
+      if (!srv) {
+        statusEl.textContent = 'Paste your Render URL first.';
+        statusEl.className = 'text-[11px] mt-1 text-amber-300';
+        statusEl.classList.remove('hidden');
+        return;
+      }
+      if (!/^https?:\/\//i.test(srv)) srv = 'https://' + srv;
+      $('input-backend-url').value = srv;
+      statusEl.textContent = 'Checking server (free Render may take ~45s to wake)...';
+      statusEl.className = 'text-[11px] mt-1 text-slate-300';
+      statusEl.classList.remove('hidden');
+      try {
+        const res = await fetch(`${srv}/health`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        statusEl.textContent = 'Connected! Your Clip Server is Live and ready.';
+        statusEl.className = 'text-[11px] mt-1 text-emerald-400 font-semibold';
+      } catch (e) {
+        statusEl.textContent = 'Not reachable yet. Check that Render says "Live" and URL is exact.';
+        statusEl.className = 'text-[11px] mt-1 text-rose-400';
+      }
+    });
+
+    $('btn-download-personal').addEventListener('click', () => {
+      const k = $('input-api-key').value.trim() || state.geminiKey;
+      const srv = $('input-backend-url').value.trim() || state.backendUrl;
+      state.geminiKey = k;
+      state.backendUrl = srv;
+      persistSettings(k, srv);
+      updateApiBadge();
+      $('modal-api').classList.add('hidden');
+
+      const clone = document.documentElement.cloneNode(true);
+      const cfg = clone.querySelector('#app-config');
+      if (cfg) {
+        cfg.textContent = `window.__CLIPSPARK_CONFIG__ = ${JSON.stringify({ key: k, server: srv })};`;
+      }
+      const fullHtml = '<!DOCTYPE html>\n' + clone.outerHTML;
+      const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'clipspark-personal.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      showToast('Saved clipspark-personal.html with your key & server baked in!');
+    });
+
+$('btn-copy-key-link').addEventListener('click', async () => {
+      const k = $('input-api-key').value.trim() || state.geminiKey;
+      if (!k) {
+        showToast('Paste your Gemini API key first.');
+        return;
+      }
+      state.geminiKey = k;
+      persistSettings(k, $('input-backend-url').value.trim());
+      updateApiBadge();
+      const srv = $('input-backend-url').value.trim() || state.backendUrl;
+      const base = window.location.href.split('#')[0];
+      const params = new URLSearchParams();
+      if (k) params.set('key', k);
+      if (srv) params.set('server', srv);
+      const bookmarkUrl = `${base}#${params.toString()}`;
+      try {
+        await navigator.clipboard.writeText(bookmarkUrl);
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = bookmarkUrl;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      showToast('Bookmark link copied! Open it anytime to auto-load your key.');
+    });
+
+    $('close-yt-export').addEventListener('click', () => $('modal-yt-export').classList.add('hidden'));
+    $('btn-copy-yt-plan').addEventListener('click', async () => {
+      const txt = $('yt-export-summary').textContent;
+      try {
+        await navigator.clipboard.writeText(txt);
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      showToast('Clip timestamps & subtitles copied!');
+    });
+
+    $('btn-stream-help').addEventListener('click', () => $('modal-stream').classList.remove('hidden'));
+    $('close-stream-modal').addEventListener('click', () => $('modal-stream').classList.add('hidden'));
+    $('btn-got-it-stream').addEventListener('click', () => $('modal-stream').classList.add('hidden'));
+
+    $('btn-auto-sub-voice').addEventListener('click', () => $('modal-paste-sub').classList.remove('hidden'));
+    $('close-paste-modal').addEventListener('click', () => $('modal-paste-sub').classList.add('hidden'));
+    $('btn-apply-paste-script').addEventListener('click', () => {
+      const clip = getActiveClip();
+      const txt = $('input-paste-script').value.trim();
+      if (clip && txt) {
+        clip.subtitles = autoSplitTextToSubs(txt, clip.start, clip.end);
+        renderSubtitlesList();
+        renderClipsList();
+        renderFrame();
+        $('modal-paste-sub').classList.add('hidden');
+        showToast('Subtitles auto-timed across clip!');
+      }
+    });
+
+    window.onload = () => {
+      lucide.createIcons();
+      updateApiBadge();
+      syncCanvasResolution();
+    };
+  </script>
+</body>
+</html>

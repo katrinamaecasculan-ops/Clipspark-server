@@ -17,6 +17,11 @@ def fmt_srt_time(sec: float) -> str:
     return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
 
 @app.route("/", methods=["GET"])
+def home():
+    if os.path.exists("index.html"):
+        return send_file("index.html", mimetype="text/html")
+    return jsonify({"ok": True, "service": "clipspark-server"})
+
 @app.route("/health", methods=["GET"])
 def health():
     return jsonify({"ok": True, "service": "clipspark-server"})
