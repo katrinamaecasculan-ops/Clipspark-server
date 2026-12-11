@@ -22,6 +22,15 @@ def extract_yt_id(url: str):
     m = re.search(r"(?:v=|youtu\.be/|shorts/|live/)([a-zA-Z0-9_-]{11})", url)
     return m.group(1) if m else None
 
+def has_audio(path: str) -> bool:
+    if not os.path.exists(path) or os.path.getsize(path) < 1000:
+        return False
+    probe = subprocess.run([
+        "ffprobe", "-v", "error", "-select_streams", "a",
+        "-show_entries", "stream=codec_type", "-of", "csv=p=0", path
+    ], capture_output=True, text=True)
+    return bool(probe.stdout.strip())
+
 def download_with_ytdlp(url, start, duration, raw_path, extra_cookies):
     clients_to_try = [
         "youtube:player_client=tv_embedded,android",
@@ -37,7 +46,7 @@ def download_with_ytdlp(url, start, duration, raw_path, extra_cookies):
             "--js-runtimes", "node",
             "--extractor-args", client_arg,
             *extra_cookies,
-            "-f", "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720][ext=mp4]/best[height<=720]/best",
+            "-f", "bestvideo[height<=720]+bestaudio/best[height<=720][acodec!=none]/best[acodec!=none]",
             "--merge-output-format", "mp4",
             "--download-sections", f"*{start}-{start + duration}",
             "--force-keyframes-at-cuts",
@@ -45,7 +54,7 @@ def download_with_ytdlp(url, start, duration, raw_path, extra_cookies):
             url
         ]
         res = subprocess.run(cmd_dl, capture_output=True, text=True)
-        if res.returncode == 0 and os.path.exists(raw_path) and os.path.getsize(raw_path) > 1000:
+        if res.returncode == 0 and has_audio(raw_path):
             return True, ""
         last_err = (res.stderr or res.stdout or "yt-dlp failed")[-300:]
     return False, last_err
@@ -85,14 +94,27 @@ def download_with_piped(url, start, duration, raw_path):
             if not r.ok:
                 continue
             d = r.json()
-            v_streams = [s for s in d.get("videoStreams", []) if not s.get("videoOnly")]
-            if v_streams:
-                v_url = v_streams[0]["url"]
+            prog_streams = [s for s in d.get("videoStreams", []) if s.get("videoOnly") is False]
+            if prog_streams:
+                v_url = prog_streams[0]["url"]
                 cut_res = subprocess.run([
                     "ffmpeg", "-y", "-ss", str(start), "-t", str(duration),
                     "-i", v_url, "-c", "copy", raw_path
                 ], capture_output=True, text=True)
-                if cut_res.returncode == 0 and os.path.exists(raw_path) and os.path.getsize(raw_path) > 1000:
+                if cut_res.returncode == 0 and has_audio(raw_path):
+                    return True, ""
+            v_only = [s for s in d.get("videoStreams", []) if s.get("url")]
+            a_only = [s for s in d.get("audioStreams", []) if s.get("url")]
+            if v_only and a_only:
+                v_pick = next((s for s in v_only if (s.get("height") or 0) <= 720), v_only[0])
+                a_pick = a_only[0]
+                cut_res = subprocess.run([
+                    "ffmpeg", "-y",
+                    "-ss", str(start), "-t", str(duration), "-i", v_pick["url"],
+                    "-ss", str(start), "-t", str(duration), "-i", a_pick["url"],
+                    "-map", "0:v:0", "-map", "1:a:0", "-c", "copy", raw_path
+                ], capture_output=True, text=True)
+                if cut_res.returncode == 0 and has_audio(raw_path):
                     return True, ""
         except Exception:
             continue
@@ -208,16 +230,16 @@ def clip_video():
             cmd_ff = [
                 "ffmpeg", "-y", "-i", raw_path, "-t", str(duration),
                 "-filter_complex", vf_full, "-map", map_v, "-map", "0:a?",
-                "-c:v", "libx264", "-preset", "ultrafast", "-crf", "24", "-threads", "2",
-                "-c:a", "aac", "-movflags", "+faststart", out_path
+                "-c:v", "libx264", "-preset", "ultrafast", "-crf", "24", "-pix_fmt", "yuv420p", "-threads", "2",
+                "-c:a", "aac", "-b:a", "128k", "-ar", "44100", "-ac", "2", "-movflags", "+faststart", out_path
             ]
         else:
             vf_full = f"{vf},{sub_filter}" if apply_subs else vf
             cmd_ff = [
                 "ffmpeg", "-y", "-i", raw_path, "-t", str(duration),
                 "-vf", vf_full,
-                "-c:v", "libx264", "-preset", "ultrafast", "-crf", "24", "-threads", "2",
-                "-c:a", "aac", "-movflags", "+faststart", out_path
+                "-c:v", "libx264", "-preset", "ultrafast", "-crf", "24", "-pix_fmt", "yuv420p", "-threads", "2",
+                "-c:a", "aac", "-b:a", "128k", "-ar", "44100", "-ac", "2", "-movflags", "+faststart", out_path
             ]
 
         ff_res = subprocess.run(cmd_ff, capture_output=True, text=True)

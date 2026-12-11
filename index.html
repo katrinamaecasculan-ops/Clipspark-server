@@ -1353,9 +1353,29 @@
         if (videoEl.captureStream) {
           const vStream = videoEl.captureStream();
           vStream.getAudioTracks().forEach(t => stream.addTrack(t));
+        } else {
+          try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              if (!videoEl._exportAudioCtx) {
+                videoEl._exportAudioCtx = new AudioCtx();
+                videoEl._exportSource = videoEl._exportAudioCtx.createMediaElementSource(videoEl);
+                videoEl._exportDest = videoEl._exportAudioCtx.createMediaStreamDestination();
+                videoEl._exportSource.connect(videoEl._exportDest);
+                videoEl._exportSource.connect(videoEl._exportAudioCtx.destination);
+              }
+              if (videoEl._exportAudioCtx.state === 'suspended') {
+                await videoEl._exportAudioCtx.resume();
+              }
+              videoEl._exportDest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+            }
+          } catch (audioErr) {
+            console.warn('WebAudio export capture skipped:', audioErr);
+          }
         }
 
         const mimeCandidates = [
+          'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
           'video/mp4',
           'video/webm;codecs=vp9,opus',
           'video/webm;codecs=vp8,opus',
