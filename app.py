@@ -1,7 +1,9 @@
 import io
 import os
+import re
 import subprocess
 import tempfile
+import requests
 from flask import Flask, request, send_file, jsonify
 from flask_cors import CORS
 
@@ -15,6 +17,86 @@ def fmt_srt_time(sec: float) -> str:
     s = int(sec % 60)
     ms = int(round((sec - int(sec)) * 1000))
     return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+
+def extract_yt_id(url: str):
+    m = re.search(r"(?:v=|youtu\.be/|shorts/|live/)([a-zA-Z0-9_-]{11})", url)
+    return m.group(1) if m else None
+
+def download_with_ytdlp(url, start, duration, raw_path, extra_cookies):
+    clients_to_try = [
+        "youtube:player_client=tv_embedded,android",
+        "youtube:player_client=ios,mweb"
+    ]
+    last_err = ""
+    for client_arg in clients_to_try:
+        if os.path.exists(raw_path):
+            os.remove(raw_path)
+        cmd_dl = [
+            "yt-dlp",
+            "--no-playlist",
+            "--js-runtimes", "node",
+            "--extractor-args", client_arg,
+            *extra_cookies,
+            "-f", "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720][ext=mp4]/best[height<=720]/best",
+            "--merge-output-format", "mp4",
+            "--download-sections", f"*{start}-{start + duration}",
+            "--force-keyframes-at-cuts",
+            "-o", raw_path,
+            url
+        ]
+        res = subprocess.run(cmd_dl, capture_output=True, text=True)
+        if res.returncode == 0 and os.path.exists(raw_path) and os.path.getsize(raw_path) > 1000:
+            return True, ""
+        last_err = (res.stderr or res.stdout or "yt-dlp failed")[-300:]
+    return False, last_err
+
+def download_with_pytubefix(url, start, duration, raw_path):
+    try:
+        from pytubefix import YouTube
+        for client in ("ANDROID_VR", "IOS", "WEB"):
+            try:
+                yt = YouTube(url, client=client)
+                stream = yt.streams.filter(progressive=True, file_extension="mp4").order_by("resolution").desc().first()
+                if not stream:
+                    continue
+                cut_res = subprocess.run([
+                    "ffmpeg", "-y", "-ss", str(start), "-t", str(duration),
+                    "-i", stream.url, "-c", "copy", raw_path
+                ], capture_output=True, text=True)
+                if cut_res.returncode == 0 and os.path.exists(raw_path) and os.path.getsize(raw_path) > 1000:
+                    return True, ""
+            except Exception as e:
+                last = str(e)
+        return False, last if "last" in locals() else "pytubefix failed"
+    except Exception as e:
+        return False, str(e)
+
+def download_with_piped(url, start, duration, raw_path):
+    vid = extract_yt_id(url)
+    if not vid:
+        return False, "No YouTube ID"
+    instances = [
+        "https://pipedapi.kavin.rocks",
+        "https://pipedapi.adminforge.de"
+    ]
+    for base in instances:
+        try:
+            r = requests.get(f"{base}/streams/{vid}", timeout=12)
+            if not r.ok:
+                continue
+            d = r.json()
+            v_streams = [s for s in d.get("videoStreams", []) if not s.get("videoOnly")]
+            if v_streams:
+                v_url = v_streams[0]["url"]
+                cut_res = subprocess.run([
+                    "ffmpeg", "-y", "-ss", str(start), "-t", str(duration),
+                    "-i", v_url, "-c", "copy", raw_path
+                ], capture_output=True, text=True)
+                if cut_res.returncode == 0 and os.path.exists(raw_path) and os.path.getsize(raw_path) > 1000:
+                    return True, ""
+        except Exception:
+            continue
+    return False, "Piped instances unavailable"
 
 @app.route("/", methods=["GET"])
 def home():
@@ -56,43 +138,16 @@ def clip_video():
                 cf.write(cookies_env)
             extra_cookies = ["--cookies", cookies_path]
 
-        # Try multiple YouTube player clients with Node.js runtime
-        clients_to_try = [
-            "youtube:player_client=tv_embedded,android",
-            "youtube:player_client=ios,mweb"
-        ]
-        dl_ok = False
-        last_err = ""
-        for client_arg in clients_to_try:
-            if os.path.exists(raw_path):
-                os.remove(raw_path)
-            cmd_dl = [
-                "yt-dlp",
-                "--no-playlist",
-                "--js-runtimes", "node",
-                "--extractor-args", client_arg,
-                *extra_cookies,
-                "-f", "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720][ext=mp4]/best[height<=720]/best",
-                "--merge-output-format", "mp4",
-                "--download-sections", f"*{start}-{start + duration}",
-                "--force-keyframes-at-cuts",
-                "-o", raw_path,
-                url
-            ]
-            dl_res = subprocess.run(cmd_dl, capture_output=True, text=True)
-            if dl_res.returncode == 0 and os.path.exists(raw_path):
-                dl_ok = True
-                break
-            last_err = (dl_res.stderr or dl_res.stdout or "yt-dlp failed")[-350:]
+        ok, err1 = download_with_ytdlp(url, start, duration, raw_path, extra_cookies)
+        if not ok:
+            ok, err2 = download_with_pytubefix(url, start, duration, raw_path)
+        if not ok:
+            ok, err3 = download_with_piped(url, start, duration, raw_path)
+        if not ok:
+            return jsonify({
+                "error": f"YouTube blocked Render's IP on all 3 downloaders ({err1[:120]}). Add YOUTUBE_COOKIES in Render Environment or upload the MP4 directly."
+            }), 500
 
-        if not dl_ok:
-            if "429" in last_err or "403" in last_err:
-                return jsonify({
-                    "error": "YouTube blocked Render's shared IP (429/403). Add YOUTUBE_COOKIES in Render Environment Variables, or upload the downloaded MP4 directly in ClipSpark AI."
-                }), 500
-            return jsonify({"error": f"Download failed: {last_err}"}), 500
-
-        # Write SRT subtitles relative to clip start
         has_subs = False
         with open(srt_path, "w", encoding="utf-8") as f:
             line_num = 1
@@ -107,7 +162,6 @@ def clip_video():
                     line_num += 1
                     has_subs = True
 
-        # Build FFmpeg filter (720p vertical 720x1280 or 1280x720)
         if ratio == "9:16" and crop_mode == "gaming-split":
             x_expr = "0" if "left" in cam_corner else "iw*0.66"
             y_expr = "0" if "top" in cam_corner else "ih*0.64"

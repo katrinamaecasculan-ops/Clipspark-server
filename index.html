@@ -1322,6 +1322,7 @@
             return;
           } catch (err) {
             showToast('Server error: ' + (err?.message || 'Could not connect. Check that Render says Live.'));
+            return;
           } finally {
             state.isExporting = false;
             $('btn-export').disabled = false;
